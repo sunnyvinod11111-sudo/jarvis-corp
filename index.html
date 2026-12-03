@@ -3,6 +3,475 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. // Virtual Corp OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600;700&display=swap');
+        
+        body {
+            background-color: #030712;
+            color: #e2e8f0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: radial-gradient(circle at 50% 0%, #0f172a 0%, #030712 75%);
+        }
+        .font-hud { font-family: 'Orbitron', sans-serif; }
+        .hud-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.08);
+        }
+        .hud-active {
+            border-color: #22d3ee !important;
+            background: rgba(8, 145, 178, 0.25) !important;
+            box-shadow: 0 0 25px rgba(34, 211, 238, 0.35) !important;
+        }
+        .arc-reactor {
+            box-shadow: 0 0 15px #06b6d4, inset 0 0 15px #06b6d4;
+            animation: spin-glow 4s infinite alternate;
+        }
+        @keyframes spin-glow {
+            0% { box-shadow: 0 0 10px #06b6d4, inset 0 0 10px #06b6d4; }
+            100% { box-shadow: 0 0 28px #22d3ee, inset 0 0 20px #22d3ee; }
+        }
+        /* Markdown styling inside console */
+        .prose-hud h1, .prose-hud h2, .prose-hud h3 { color: #22d3ee; font-weight: 700; margin-top: 0.75rem; }
+        .prose-hud ul { list-style-type: disc; padding-left: 1.25rem; margin: 0.5rem 0; }
+        .prose-hud ol { list-style-type: decimal; padding-left: 1.25rem; margin: 0.5rem 0; }
+        .prose-hud pre { background: #020617; padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; border: 1px solid #1e293b; margin: 0.5rem 0; }
+        .prose-hud code { color: #38bdf8; font-family: monospace; }
+        .prose-hud strong { color: #f8fafc; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-5">
+
+    <!-- TOP COMMAND BAR -->
+    <header class="hud-panel rounded-xl p-3 md:p-4 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full border-2 border-cyan-400 flex items-center justify-center arc-reactor">
+                <div class="w-4 h-4 rounded-full bg-cyan-300"></div>
+            </div>
+            <div>
+                <h1 class="font-hud text-lg md:text-xl font-bold text-cyan-400 tracking-wider">J.A.R.V.I.S. // CORP OS</h1>
+                <p class="text-xs text-slate-400 tracking-widest uppercase">Chairman & CEO: Barla Vinod</p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs + API Config -->
+        <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="switchTab('command')" id="tab-command" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950">Command Center</button>
+            <button onclick="switchTab('vault')" id="tab-vault" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 text-cyan-300 border border-cyan-500/30">Knowledge Vault (<span id="vault-count">0</span>)</button>
+            <button onclick="switchTab('tasks')" id="tab-tasks" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 text-cyan-300 border border-cyan-500/30">Board & Revenue</button>
+            <button onclick="toggleApiModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">⚙️ API Key</button>
+        </div>
+    </header>
+
+    <!-- API KEY MODAL -->
+    <div id="api-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div class="hud-panel rounded-xl p-6 max-w-md w-full space-y-4">
+            <h2 class="font-hud text-lg text-cyan-400 font-bold">SYSTEM CORE CONFIGURATION</h2>
+            <p class="text-sm text-slate-300">Enter your Google Gemini API Key to power JARVIS and all 5 Virtual Company Directors. Stored locally in your browser.</p>
+            <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-cyan-500/50 rounded-lg p-2.5 text-sm text-white focus:outline-none">
+            <div class="flex justify-end gap-2">
+                <button onclick="toggleApiModal()" class="px-4 py-2 text-xs font-bold text-slate-400">CANCEL</button>
+                <button onclick="saveApiKey()" class="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">ACTIVATE CORE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 1: COMMAND CENTER -->
+    <div id="view-command" class="flex-grow flex flex-col gap-3 my-3">
+        <!-- Virtual Company Hierarchy Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+            <div id="dept-GENERAL_MANAGER" class="dept-card hud-panel rounded-lg p-2.5 transition-all">
+                <div class="text-[10px] text-cyan-400 font-bold uppercase">Operations</div>
+                <div class="text-sm font-bold text-white">General Manager</div>
+                <div class="text-[11px] text-slate-400">Schedule & Focus</div>
+            </div>
+            <div id="dept-EXECUTIVE_MANAGER" class="dept-card hud-panel rounded-lg p-2.5 transition-all">
+                <div class="text-[10px] text-emerald-400 font-bold uppercase">Monetization</div>
+                <div class="text-sm font-bold text-white">Executive Manager</div>
+                <div class="text-[11px] text-slate-400">Business & Freelance</div>
+            </div>
+            <div id="dept-RESEARCH_MANAGER" class="dept-card hud-panel rounded-lg p-2.5 transition-all">
+                <div class="text-[10px] text-purple-400 font-bold uppercase">Intelligence</div>
+                <div class="text-sm font-bold text-white">Research Manager</div>
+                <div class="text-[11px] text-slate-400">Market & Tech Trends</div>
+            </div>
+            <div id="dept-AI_ENGINEER" class="dept-card hud-panel rounded-lg p-2.5 transition-all">
+                <div class="text-[10px] text-amber-400 font-bold uppercase">R&D / Code</div>
+                <div class="text-sm font-bold text-white">Lead AI Engineer</div>
+                <div class="text-[11px] text-slate-400">Apps, Bots & Scripts</div>
+            </div>
+            <div id="dept-KNOWLEDGE_OFFICER" class="dept-card hud-panel rounded-lg p-2.5 transition-all col-span-2 md:col-span-1">
+                <div class="text-[10px] text-rose-400 font-bold uppercase">Academics & SOP</div>
+                <div class="text-sm font-bold text-white">Knowledge Officer</div>
+                <div class="text-[11px] text-slate-400">B.Tech, GATE & Vault</div>
+            </div>
+        </div>
+
+        <!-- Quick Action Presets -->
+        <div class="flex gap-2 overflow-x-auto pb-1 text-xs">
+            <button onclick="quickCmd('Create a high-ROI freelance AI automation service I can sell on Upwork this week with exact pricing and pitch.')" class="whitespace-nowrap px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/60">💰 AI Money Blueprint</button>
+            <button onclick="quickCmd('Give me a 2-hour high-focus study sprint plan to clear my JNTUH R22 CSE subjects and backlogs fast.')" class="whitespace-nowrap px-3 py-1 rounded-full bg-rose-950/60 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60">📚 Study & Exam Sprint</button>
+            <button onclick="quickCmd('Design a Python FastAPI + LangGraph microservice I can add to my AI Engineering portfolio today.')" class="whitespace-nowrap px-3 py-1 rounded-full bg-amber-950/60 border border-amber-500/40 text-amber-300 hover:bg-amber-900/60">⚙️ Build AI Project</button>
+            <button onclick="quickCmd('Give me my daily CEO morning briefing covering study, skill growth, and business execution.')" class="whitespace-nowrap px-3 py-1 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/60">⚡ CEO Daily Briefing</button>
+        </div>
+
+        <!-- Live Console Feed -->
+        <div id="console-feed" class="flex-grow hud-panel rounded-xl p-4 overflow-y-auto space-y-4 max-h-[52vh]">
+            <div class="border-l-2 border-cyan-400 pl-3 py-1">
+                <div class="text-xs font-hud text-cyan-400 font-bold">J.A.R.V.I.S. // SYSTEM ONLINE</div>
+                <p class="text-sm text-slate-200 mt-1">Welcome back, Boss. All 5 department heads are online and synchronized with your Knowledge Vault. Issue a voice or text directive whenever you are ready.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: KNOWLEDGE VAULT (Second Brain) -->
+    <div id="view-vault" class="hidden flex-grow flex flex-col gap-3 my-3">
+        <div class="hud-panel rounded-xl p-4 space-y-3">
+            <h2 class="font-hud text-sm text-cyan-400 font-bold">STORE NEW KNOWLEDGE / STUDY NOTES / BUSINESS SOP</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <input type="text" id="vault-title" placeholder="Topic Title (e.g., CN OSI Model / Upwork Pitch)" class="bg-slate-950 border border-cyan-500/30 rounded-lg p-2 text-sm text-white">
+                <select id="vault-tag" class="bg-slate-950 border border-cyan-500/30 rounded-lg p-2 text-sm text-cyan-300">
+                    <option value="Study / B.Tech">Study / B.Tech</option>
+                    <option value="AI Skill / Code">AI Skill / Code</option>
+                    <option value="Business / Revenue">Business / Revenue</option>
+                </select>
+                <button onclick="saveToVault()" class="bg-cyan-500 text-slate-950 font-bold rounded-lg p-2 text-sm hover:bg-cyan-400">+ SAVE TO VAULT</button>
+            </div>
+            <textarea id="vault-content" rows="3" placeholder="Paste notes, formulas, code snippets, or business ideas here. JARVIS will automatically read this context when answering!" class="w-full bg-slate-950 border border-cyan-500/30 rounded-lg p-2.5 text-sm text-white"></textarea>
+        </div>
+        <div id="vault-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto max-h-[42vh]"></div>
+    </div>
+
+    <!-- TAB 3: BOARD & REVENUE TRACKER -->
+    <div id="view-tasks" class="hidden flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+        <!-- Active Directives -->
+        <div class="hud-panel rounded-xl p-4 flex flex-col gap-3">
+            <h2 class="font-hud text-sm text-cyan-400 font-bold">EXECUTIVE TASK BOARD</h2>
+            <div class="flex gap-2">
+                <input type="text" id="task-input" placeholder="New CEO directive..." class="flex-grow bg-slate-950 border border-cyan-500/30 rounded-lg p-2 text-sm text-white">
+                <button onclick="addTask()" class="px-4 py-2 bg-cyan-500 text-slate-950 font-bold rounded-lg text-xs">ADD</button>
+            </div>
+            <div id="task-list" class="space-y-2 overflow-y-auto max-h-[45vh]"></div>
+        </div>
+
+        <!-- AI Business Revenue Tracker -->
+        <div class="hud-panel rounded-xl p-4 flex flex-col gap-3">
+            <div class="flex justify-between items-center">
+                <h2 class="font-hud text-sm text-emerald-400 font-bold">COMPANY REVENUE LEDGER</h2>
+                <div class="text-lg font-hud font-bold text-emerald-300">₹<span id="total-revenue">0</span></div>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="rev-source" placeholder="Client / Project / Gig..." class="flex-grow bg-slate-950 border border-emerald-500/30 rounded-lg p-2 text-sm text-white">
+                <input type="number" id="rev-amount" placeholder="₹ Amount" class="w-28 bg-slate-950 border border-emerald-500/30 rounded-lg p-2 text-sm text-white">
+                <button onclick="addRevenue()" class="px-4 py-2 bg-emerald-500 text-slate-950 font-bold rounded-lg text-xs">+ LOG</button>
+            </div>
+            <div id="rev-list" class="space-y-2 overflow-y-auto max-h-[45vh]"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM VOICE & COMMAND INPUT -->
+    <footer class="hud-panel rounded-xl p-2.5 md:p-3 flex items-center gap-2">
+        <button id="mic-btn" onclick="startVoice()" title="Speak to JARVIS" class="w-11 h-11 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-lg hover:bg-cyan-500/40 transition shrink-0">
+            🎙️
+        </button>
+        <button id="mute-btn" onclick="toggleMute()" title="Toggle JARVIS Voice" class="w-11 h-11 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-sm hover:border-cyan-400 transition shrink-0">
+            🔊
+        </button>
+        <input type="text" id="ceo-input" placeholder="Command JARVIS (English or Teluglish)..." 
+               class="flex-grow bg-slate-950/80 border border-cyan-500/30 rounded-lg px-3 py-2.5 text-sm md:text-base text-white focus:outline-none focus:border-cyan-400"
+               onkeypress="if(event.key==='Enter') executeCommand()">
+        <button onclick="executeCommand()" id="send-btn" class="px-4 md:px-6 py-2.5 rounded-lg bg-cyan-500 text-slate-950 font-hud font-bold text-xs md:text-sm tracking-wider hover:bg-cyan-400 transition shrink-0">
+            EXECUTE
+        </button>
+    </footer>
+
+    <script>
+        // STATE MANAGEMENT
+        let apiKey = localStorage.getItem("jarvis_gemini_key") || "";
+        let vault = JSON.parse(localStorage.getItem("jarvis_vault") || "[]");
+        let tasks = JSON.parse(localStorage.getItem("jarvis_tasks") || "[]");
+        let revenues = JSON.parse(localStorage.getItem("jarvis_revenues") || "[]");
+        let isMuted = false;
+
+        // INIT
+        window.onload = () => {
+            if (!apiKey) toggleApiModal();
+            else document.getElementById("api-key-input").value = apiKey;
+            renderVault();
+            renderTasks();
+            renderRevenue();
+        };
+
+        // TABS & MODALS
+        function switchTab(tab) {
+            ['command', 'vault', 'tasks'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).className = "px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 text-cyan-300 border border-cyan-500/30";
+            });
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = "px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-cyan-500 text-slate-950";
+        }
+
+        function toggleApiModal() {
+            document.getElementById("api-modal").classList.toggle("hidden");
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById("api-key-input").value.trim();
+            if (!val) return alert("Please enter a valid Gemini API Key.");
+            apiKey = val;
+            localStorage.setItem("jarvis_gemini_key", apiKey);
+            toggleApiModal();
+            appendLog("J.A.R.V.I.S.", "Core API Key synchronized, Boss. Neural links to all departments are fully operational.", "cyan");
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById("mute-btn").innerText = isMuted ? "🔇" : "🔊";
+            if (isMuted) window.speechSynthesis.cancel();
+        }
+
+        // SPEECH SYNTHESIS & RECOGNITION
+        function speak(text) {
+            if (isMuted || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const cleanText = text.replace(/[#*`_~]/g, '').slice(0, 320);
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.rate = 1.05;
+            utter.pitch = 0.92;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function startVoice() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("Voice input not supported on this browser. Please type your command.");
+            const rec = new SpeechRecognition();
+            const btn = document.getElementById("mic-btn");
+            btn.classList.add("arc-reactor");
+            rec.onresult = (e) => {
+                document.getElementById("ceo-input").value = e.results[0][0].transcript;
+                btn.classList.remove("arc-reactor");
+                executeCommand();
+            };
+            rec.onerror = () => btn.classList.remove("arc-reactor");
+            rec.start();
+        }
+
+        function quickCmd(text) {
+            document.getElementById("ceo-input").value = text;
+            executeCommand();
+        }
+
+        // GEMINI API CALLER
+        async function callGemini(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { temperature: 0.4 }
+                })
+            });
+            const data = await response.json();
+            if (data.error) throw new Error(data.error.message);
+            return data.candidates[0].content.parts[0].text;
+        }
+
+        // MULTI-AGENT EXECUTION PIPELINE
+        async function executeCommand() {
+            if (!apiKey) return toggleApiModal();
+            const input = document.getElementById("ceo-input");
+            const cmd = input.value.trim();
+            if (!cmd) return;
+
+            input.value = "";
+            appendLog("CEO VINOD", cmd, "white", true);
+
+            const sendBtn = document.getElementById("send-btn");
+            sendBtn.disabled = true;
+            sendBtn.innerText = "ROUTING...";
+
+            try {
+                // Step 1: JARVIS Routing & Multi-Agent Delegation
+                const vaultContext = vault.slice(0, 5).map(v => `[${v.tag}] ${v.title}: ${v.content}`).join("\n");
+                
+                const masterPrompt = `
+You are J.A.R.V.I.S., the hyper-intelligent personal AI assistant (inspired by Iron Man) to Barla Vinod, who is the CEO & Chairman of his Virtual Company.
+Vinod is a B.Tech CSE 3rd-year student (JNTUH R22) preparing for exams/GATE, building AI engineering skills (Python, FastAPI, Multi-Agent AI), and building AI businesses/freelancing to earn money.
+
+You manage 5 Virtual Company Directors:
+1. GENERAL_MANAGER (Daily schedule, time blocking, productivity, coordination)
+2. EXECUTIVE_MANAGER (Monetization, Upwork/freelancing, business execution, client acquisition, ROI)
+3. RESEARCH_MANAGER (Market research, tech trends, deep analysis)
+4. AI_ENGINEER (Coding, Python/FastAPI scripts, automation workflows, architecture)
+5. KNOWLEDGE_OFFICER (B.Tech subjects, GATE prep, study notes, structured learning)
+
+Company Knowledge Vault Context:
+${vaultContext || "No stored notes yet."}
+
+CEO Directive: "${cmd}"
+
+Respond in valid JSON format ONLY (no markdown backticks around JSON) with this exact structure:
+{
+  "lead_department": "EXACT_DEPARTMENT_NAME_FROM_ABOVE",
+  "supporting_department": "SECOND_RELEVANT_DEPARTMENT_OR_NONE",
+  "jarvis_spoken_intro": "A short, sharp 1-2 sentence Iron Man JARVIS-style confirmation addressing Vinod as Boss or Sir (match user's language style—English or Teluglish).",
+  "department_execution_report": "Detailed, high-value, actionable output from the assigned manager(s) in clean Markdown. Include code, step-by-step plans, formulas, or exact business templates as needed.",
+  "suggested_action_item": "One concrete next task to add to the CEO task board"
+}`;
+
+                const rawRes = await callGemini(masterPrompt);
+                const cleanJson = rawRes.replace(/```json|```/g, '').trim();
+                const parsed = JSON.parse(cleanJson);
+
+                // Highlight Active Department Card
+                document.querySelectorAll('.dept-card').forEach(el => el.classList.remove('hud-active'));
+                const activeEl = document.getElementById(`dept-${parsed.lead_department}`);
+                if (activeEl) activeEl.classList.add('hud-active');
+                if (parsed.supporting_department && parsed.supporting_department !== "NONE") {
+                    const supEl = document.getElementById(`dept-${parsed.supporting_department}`);
+                    if (supEl) supEl.classList.add('hud-active');
+                }
+
+                // Speak JARVIS Intro
+                speak(parsed.jarvis_spoken_intro);
+
+                // Render Output in Console
+                const combinedMarkdown = `**JARVIS:** ${parsed.jarvis_spoken_intro}\n\n---\n### 📋 Report from ${parsed.lead_department.replace('_', ' ')}\n${parsed.department_execution_report}\n\n> **Recommended Next Step:** ${parsed.suggested_action_item}`;
+                appendLog(`JARVIS ➔ ${parsed.lead_department}`, combinedMarkdown, "cyan", false, true);
+
+                // Auto-add suggested task if valid
+                if (parsed.suggested_action_item) {
+                    tasks.unshift({ text: `[${parsed.lead_department}] ${parsed.suggested_action_item}`, done: false });
+                    localStorage.setItem("jarvis_tasks", JSON.stringify(tasks));
+                    renderTasks();
+                }
+
+            } catch (err) {
+                appendLog("SYSTEM ALERT", `Execution error: ${err.message}. Check your Gemini API key or internet connection.`, "red");
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.innerText = "EXECUTE";
+            }
+        }
+
+        function appendLog(sender, content, color, isUser = false, isMarkdown = false) {
+            const feed = document.getElementById("console-feed");
+            const wrapper = document.createElement("div");
+            wrapper.className = isUser 
+                ? "bg-slate-800/70 border-r-2 border-white p-3 rounded-lg ml-6" 
+                : `bg-slate-900/90 border-l-2 border-${color}-400 p-3 rounded-lg mr-2`;
+            
+            const renderedContent = isMarkdown ? marked.parse(content) : `<p class="text-sm text-slate-200 mt-1">${content}</p>`;
+            wrapper.innerHTML = `
+                <div class="text-xs font-hud text-${color}-400 font-bold tracking-wider">${sender}</div>
+                <div class="prose-hud text-sm text-slate-200 mt-1">${renderedContent}</div>
+            `;
+            feed.appendChild(wrapper);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        // KNOWLEDGE VAULT FUNCTIONS
+        function saveToVault() {
+            const title = document.getElementById("vault-title").value.trim();
+            const tag = document.getElementById("vault-tag").value;
+            const content = document.getElementById("vault-content").value.trim();
+            if (!title || !content) return alert("Enter both title and content.");
+
+            vault.unshift({ id: Date.now(), title, tag, content });
+            localStorage.setItem("jarvis_vault", JSON.stringify(vault));
+            document.getElementById("vault-title").value = "";
+            document.getElementById("vault-content").value = "";
+            renderVault();
+        }
+
+        function deleteVault(id) {
+            vault = vault.filter(v => v.id !== id);
+            localStorage.setItem("jarvis_vault", JSON.stringify(vault));
+            renderVault();
+        }
+
+        function renderVault() {
+            document.getElementById("vault-count").innerText = vault.length;
+            const list = document.getElementById("vault-list");
+            list.innerHTML = vault.map(v => `
+                <div class="hud-panel rounded-lg p-3 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">${v.tag}</span>
+                            <button onclick="deleteVault(${v.id})" class="text-xs text-rose-400 hover:underline">Delete</button>
+                        </div>
+                        <h3 class="font-bold text-white mt-1">${v.title}</h3>
+                        <p class="text-xs text-slate-300 mt-1 whitespace-pre-line">${v.content}</p>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // TASK BOARD FUNCTIONS
+        function addTask() {
+            const input = document.getElementById("task-input");
+            if (!input.value.trim()) return;
+            tasks.unshift({ text: input.value.trim(), done: false });
+            localStorage.setItem("jarvis_tasks", JSON.stringify(tasks));
+            input.value = "";
+            renderTasks();
+        }
+
+        function toggleTask(idx) {
+            tasks[idx].done = !tasks[idx].done;
+            localStorage.setItem("jarvis_tasks", JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById("task-list");
+            list.innerHTML = tasks.map((t, i) => `
+                <div onclick="toggleTask(${i})" class="cursor-pointer p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 flex items-center gap-2 text-sm ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">
+                    <span>${t.done ? '✅' : '⬜'}</span>
+                    <span>${t.text}</span>
+                </div>
+            `).join("");
+        }
+
+        // REVENUE TRACKER FUNCTIONS
+        function addRevenue() {
+            const src = document.getElementById("rev-source").value.trim();
+            const amt = parseFloat(document.getElementById("rev-amount").value);
+            if (!src || isNaN(amt)) return;
+            revenues.unshift({ src, amt, date: new Date().toLocaleDateString() });
+            localStorage.setItem("jarvis_revenues", JSON.stringify(revenues));
+            document.getElementById("rev-source").value = "";
+            document.getElementById("rev-amount").value = "";
+            renderRevenue();
+        }
+
+        function renderRevenue() {
+            const total = revenues.reduce((acc, r) => acc + r.amt, 0);
+            document.getElementById("total-revenue").innerText = total.toLocaleString('en-IN');
+            document.getElementById("rev-list").innerHTML = revenues.map(r => `
+                <div class="p-2.5 rounded-lg bg-slate-950/70 border border-emerald-500/20 flex justify-between items-center text-sm">
+                    <div>
+                        <div class="font-bold text-white">${r.src}</div>
+                        <div class="text-[10px] text-slate-400">${r.date}</div>
+                    </div>
+                    <div class="font-hud font-bold text-emerald-400">+₹${r.amt}</div>
+                </div>
+            `).join("");
+        }
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>J.A.R.V.I.S. - Virtual Company OS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
