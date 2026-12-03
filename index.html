@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. - Virtual Company OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #050b14; color: #00f0ff; font-family: 'Segoe UI', sans-serif; }
+        .hud-border { border: 1px solid rgba(0, 240, 255, 0.3); box-shadow: 0 0 15px rgba(0, 240, 255, 0.1); }
+        .pulse-ring { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(0, 240, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="hud-border rounded-lg p-4 flex justify-between items-center bg-slate-900/60">
+        <div>
+            <h1 class="text-xl font-bold tracking-widest">J.A.R.V.I.S. // VIRTUAL CORP</h1>
+            <p class="text-xs text-cyan-400/70">CEO & CHAIRMAN: BARLA VINOD</p>
+        </div>
+        <div id="active-dept" class="px-3 py-1 rounded bg-cyan-950 border border-cyan-500 text-xs font-mono">
+            STANDBY
+        </div>
+    </header>
+
+    <!-- Departments Status Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 my-4 text-xs font-mono">
+        <div id="GENERAL_MANAGER" class="dept-card hud-border p-3 rounded bg-slate-900/40">General Manager</div>
+        <div id="EXECUTIVE_MANAGER" class="dept-card hud-border p-3 rounded bg-slate-900/40">Executive Manager</div>
+        <div id="RESEARCH_MANAGER" class="dept-card hud-border p-3 rounded bg-slate-900/40">Research Manager</div>
+        <div id="AI_ENGINEER" class="dept-card hud-border p-3 rounded bg-slate-900/40">AI Engineer</div>
+        <div id="KNOWLEDGE_OFFICER" class="dept-card hud-border p-3 rounded bg-slate-900/40 col-span-2 md:col-span-1">Knowledge Officer</div>
+    </div>
+
+    <!-- Main Output Console -->
+    <main class="flex-grow hud-border rounded-lg p-4 bg-slate-900/50 overflow-y-auto mb-4 space-y-4" id="console-output">
+        <div class="text-sm text-cyan-300">
+            <span class="font-bold">[JARVIS]:</span> Systems online, Boss. All managers are standing by. How can I assist you with studies, skill building, or business operations today?
+        </div>
+    </main>
+
+    <!-- Command Input & Voice Trigger -->
+    <footer class="hud-border rounded-lg p-3 bg-slate-900/80 flex gap-2 items-center">
+        <button id="mic-btn" onclick="startListening()" class="p-3 rounded-full bg-cyan-500/20 border border-cyan-400 hover:bg-cyan-500/40 transition">
+            🎙️
+        </button>
+        <input type="text" id="cmd-input" placeholder="Give command to JARVIS..." 
+               class="flex-grow bg-transparent border-b border-cyan-500/50 p-2 text-white focus:outline-none"
+               onkeypress="if(event.key==='Enter') sendCommand()">
+        <button onclick="sendCommand()" class="px-4 py-2 bg-cyan-500 text-slate-950 font-bold rounded hover:bg-cyan-400">
+            EXECUTE
+        </button>
+    </footer>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000/command";
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.05;
+            utterance.pitch = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function startListening() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("Voice recognition not supported in this browser.");
+            
+            const recognition = new SpeechRecognition();
+            const micBtn = document.getElementById("mic-btn");
+            micBtn.classList.add("pulse-ring");
+            
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById("cmd-input").value = transcript;
+                micBtn.classList.remove("pulse-ring");
+                sendCommand();
+            };
+            recognition.onerror = () => micBtn.classList.remove("pulse-ring");
+            recognition.start();
+        }
+
+        async function sendCommand() {
+            const input = document.getElementById("cmd-input");
+            const cmd = input.value.trim();
+            if (!cmd) return;
+
+            const consoleDiv = document.getElementById("console-output");
+            consoleDiv.innerHTML += `<div class="text-sm text-white text-right"><span class="font-bold text-cyan-400">[CEO]:</span> ${cmd}</div>`;
+            input.value = "";
+
+            document.getElementById("active-dept").innerText = "PROCESSING...";
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ command: cmd })
+                });
+                const data = await res.json();
+
+                // Highlight active manager
+                document.querySelectorAll('.dept-card').forEach(c => c.classList.remove('bg-cyan-900', 'border-cyan-300'));
+                const activeCard = document.getElementById(data.department_activated);
+                if (activeCard) activeCard.classList.add('bg-cyan-900', 'border-cyan-300');
+
+                document.getElementById("active-dept").innerText = data.department_activated;
+                
+                // Format markdown-like line breaks
+                const formattedReply = data.jarvis_voice_text.replace(/\n/g, '<br>');
+                consoleDiv.innerHTML += `<div class="text-sm text-cyan-200 bg-cyan-950/30 p-3 rounded border-l-2 border-cyan-400">
+                    <span class="font-bold text-cyan-400">[JARVIS -> ${data.department_activated}]:</span><br>${formattedReply}
+                </div>`;
+                consoleDiv.scrollTop = consoleDiv.scrollHeight;
+
+                // Speak summary (first 250 chars so it doesn't read huge code blocks aloud)
+                const speechText = data.jarvis_voice_text.replace(/[*#`]/g, '').slice(0, 280);
+                speak(speechText);
+
+            } catch (err) {
+                consoleDiv.innerHTML += `<div class="text-sm text-red-400">[SYSTEM ERROR]: Backend server unreachable. Start FastAPI server first.</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
+
